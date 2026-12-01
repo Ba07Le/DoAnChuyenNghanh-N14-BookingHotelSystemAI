@@ -48,6 +48,9 @@ function Navbar() {
     { name: "Khách sạn", path: "/hotels" },
     { name: "Điểm đến", path: "/destinations" },
     { name: "Ưu đãi", path: "/offers" },
+    ...(!isAuthenticated && !user
+      ? [{ name: "Tra cứu đặt phòng", path: "/booking/lookup" }]
+      : []),
   ];
 
   return (
@@ -66,14 +69,14 @@ function Navbar() {
           </div>
 
           {/* Navigation */}
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-3 md:flex xl:gap-7">
             {navItems.map((item) => (
               <NavLink
                 end={item.path === "/"}
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `relative py-5 text-sm font-medium transition-colors duration-200 ${
+                  `relative whitespace-nowrap py-5 text-sm font-medium transition-colors duration-200 ${
                     isActive
                       ? "text-blue-600"
                       : "text-slate-600 hover:text-blue-600"
