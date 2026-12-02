@@ -3,7 +3,6 @@ import { adminApi } from "../api/adminApi";
 import { useToast } from "../components/admin/toastContext";
 
 // Mỗi khối dữ liệu là một query riêng: khối nào lỗi thì chỉ khối đó báo lỗi
-const q = (key, fn, opts = {}) => ({ queryKey: ["admin", key], queryFn: fn, ...opts });
 const list = (key, fn, params) => ({ queryKey: ["admin", key, params], queryFn: () => fn(params), placeholderData: keepPreviousData });
 
 export const useOverview = (p) => useQuery(list("overview", adminApi.overview, p));
@@ -12,7 +11,7 @@ export const useBookingsByStatus = (p) => useQuery(list("by-status", adminApi.bo
 export const useTopHotels = (p) => useQuery(list("top-hotels", adminApi.topHotels, p));
 export const useCustomerStats = (p) => useQuery(list("customers-stats", adminApi.customers, p));
 export const useCancellation = (p) => useQuery(list("cancellation", adminApi.cancellation, p));
-export const useAiInsights = () => useQuery(q("ai-insights", adminApi.aiInsights, { retry: false }));
+export const useAiInsights = (p) => useQuery({ ...list("ai-insights", adminApi.aiInsights, p), placeholderData: undefined, retry: false });
 
 export const useAdminUsers = (p) => useQuery(list("users", adminApi.users, p));
 export const useAdminUser = (id) => useQuery({ queryKey: ["admin", "user", id], queryFn: () => adminApi.user(id), enabled: !!id });

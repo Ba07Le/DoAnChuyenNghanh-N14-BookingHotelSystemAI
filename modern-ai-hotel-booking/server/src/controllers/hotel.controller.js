@@ -1,5 +1,8 @@
+import Amenity from "../models/Amenity.js";
+import { normalizeCatalog, validateAmenityIds, dedupeAmenityDocuments, catalogTransaction } from "../services/catalogOptions.service.js";
 import Booking from "../models/Booking.js";
 import mongoose from "mongoose";
+import Destination from "../models/Destination.js";
 import Hotel from "../models/Hotel.js";
 import RoomType from "../models/RoomType.js";
 import Inventory from "../models/Inventory.js";
@@ -143,7 +146,9 @@ export const searchHotels = async (req, res) => {
       filter.averageRating = { $gte: Number(rating) };
     const selectedCities = splitValues(cities);
     const selectedAmenities = splitValues(amenities);
-    const selectedBeds = splitValues(bedTypes);
+    const selectedBeds = splitValues(bedTypes).map(normalizeCatalog);
+    const amenityRows = selectedAmenities.length ? await Amenity.find({}).select("name slug").lean() : [];
+    const requestedAmenityKeys = selectedAmenities.map(value => { const row=amenityRows.find(a=>a.slug===value); return row ? normalizeCatalog(row.name) : null; });
     let hotels = await Hotel.find(filter)
       .populate("hotelTypeId", "name slug")
       .populate("destinationId", "name slug")
@@ -175,7 +180,7 @@ export const searchHotels = async (req, res) => {
             },
           }
         : {}),
-      ...(selectedBeds.length ? { bedType: { $in: selectedBeds } } : {}),
+
     };
     const roomList = await RoomType.find(roomFilter)
       .populate("amenities", "name slug")
@@ -183,6 +188,7 @@ export const searchHotels = async (req, res) => {
       .lean();
     const byHotel = new Map();
     roomList.forEach((room) => {
+      if (selectedBeds.length && !selectedBeds.includes(normalizeCatalog(room.bedType))) return;
       const key = String(room.hotelId);
       if (!byHotel.has(key)) byHotel.set(key, []);
       byHotel.get(key).push(room);
@@ -208,9 +214,9 @@ export const searchHotels = async (req, res) => {
         const candidates = byHotel.get(String(hotel._id)) || [];
         const room = candidates.find(
           (candidate) =>
-            selectedAmenities.every((requested) =>
+            selectedAmenities.every((requested, index) =>
               [...(hotel.amenities || []), ...(candidate.amenities || [])].some(
-                (a) => amenityMatches(a.name, requested) || amenityMatches(a.slug, requested),
+                (a) => requestedAmenityKeys[index] ? normalizeCatalog(a.name) === requestedAmenityKeys[index] : amenityMatches(a.name, requested) || amenityMatches(a.slug, requested),
               ),
             ) &&
             (!inventoryMap ||
@@ -240,7 +246,7 @@ export const searchHotels = async (req, res) => {
           destination: hotel.destinationId,
           isFeatured: hotel.isFeatured,
           featured: hotel.isFeatured,
-          amenities: (hotel.amenities || []).map((a) => a.name),
+          amenities: dedupeAmenityDocuments(hotel.amenities || []).map((a) => a.name),
           priceFrom: room.basePrice,
           price: room.basePrice,
           roomType: {
@@ -305,6 +311,8 @@ export const getHotelBySlug = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(10)
       .lean();
+    hotel.amenities = dedupeAmenityDocuments(hotel.amenities);
+    for (const room of roomTypes) room.amenities = dedupeAmenityDocuments(room.amenities);
     res.json({ success: true, data: { hotel, roomTypes, reviews } });
   } catch (e) {
     console.error(e);
@@ -323,6 +331,12 @@ export const ownerHotels = async (req, res) => {
   res.json({ success: true, data });
 };
 
+// Serialize new hotel links against destination deletion/hiding.
+async function lockActiveDestination(id, session) {
+  if (!mongoose.isValidObjectId(id)) throw new Error("Điểm đến không hợp lệ.");
+  const result = await Destination.updateOne({_id:id,status:"ACTIVE"},{$inc:{linkRevision:1}},{session,timestamps:false});
+  if (!result.matchedCount) throw new Error("Điểm đến không tồn tại hoặc đang ẩn.");
+}
 export const createHotel = async (req, res) => {
   try {
     const allowedFields = [
@@ -356,7 +370,11 @@ export const createHotel = async (req, res) => {
     // Admin được phê duyệt ngay, Hotel Owner phải chờ duyệt
     body.status = req.user.role === "ADMIN" ? "APPROVED" : "PENDING_APPROVAL";
 
-    const data = await Hotel.create(body);
+    const data = await catalogTransaction(async session=>{
+      await lockActiveDestination(body.destinationId,session);
+      if ("amenities" in body) body.amenities=await validateAmenityIds(body.amenities,req.user._id,{session});
+      const [created]=await Hotel.create([body],{session});return created;
+    });
 
     return res.status(201).json({
       success: true,
@@ -409,14 +427,14 @@ export const updateHotel = async (req, res) => {
       });
     }
 
-    const data = await Hotel.findOneAndUpdate(
-      filter,
-      { $set: updates },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+    const data = ("amenities" in updates || "destinationId" in updates) ? await catalogTransaction(async session=>{
+      const target=await Hotel.findOne(filter).select("ownerId destinationId").session(session).lean();
+      if(!target) return null;
+      const patch={...updates};
+      if("destinationId" in patch && String(patch.destinationId)!==String(target.destinationId)) await lockActiveDestination(patch.destinationId,session);
+      if("amenities" in patch) patch.amenities=await validateAmenityIds(patch.amenities,target.ownerId,{session});
+      return Hotel.findOneAndUpdate(filter,{$set:patch},{new:true,runValidators:true,session});
+    }) : await Hotel.findOneAndUpdate(filter,{$set:updates},{new:true,runValidators:true});
 
     if (!data) {
       return res.status(404).json({

@@ -1,5 +1,6 @@
 import "../models/Amenity.js";
 import Hotel from "../models/Hotel.js";
+import { withCounts } from "./destination.controller.js";
 import Destination from "../models/Destination.js";
 import HotelType from "../models/HotelType.js";
 import Coupon from "../models/Coupon.js";
@@ -30,6 +31,7 @@ export const getHomepageData = async (req, res) => {
         status: "ACTIVE",
         startDate: { $lte: now },
         endDate: { $gte: now },
+        $expr: { $or: [{ $lte: ["$usageLimit", 0] }, { $lt: ["$usedCount", "$usageLimit"] }] },
       })
         .sort({ featured: -1, discountValue: -1 })
         .limit(6)
@@ -83,7 +85,7 @@ export const getHomepageData = async (req, res) => {
     res.json({
       success: true,
       data: {
-        destinations: destinations.map((destination) => ({
+        destinations: (await withCounts(destinations)).map((destination) => ({
           ...destination,
           city: destination.name,
           image: destination.image?.url || "",

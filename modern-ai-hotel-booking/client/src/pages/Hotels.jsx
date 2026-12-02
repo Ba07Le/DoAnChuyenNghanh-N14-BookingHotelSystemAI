@@ -188,6 +188,7 @@ function Hotels() {
     cities: {},
     hotelTypes: {},
     amenities: {},
+    bedTypes: {},
   });
   useEffect(() => {
     getFilterOptions()
@@ -200,8 +201,9 @@ function Hotels() {
           hotelTypes: Object.fromEntries(
             (r.data?.hotelTypes || []).map((x) => [x.value, x.label]),
           ),
+          bedTypes: Object.fromEntries((r.data?.bedTypes||[]).flatMap(x=>[...new Set([x.value,...(x.aliases||[])])].map(v=>[v,x.label]))),
           amenities: Object.fromEntries(
-            (r.data?.amenities || []).map((x) => [x.value, x.label]),
+            (r.data?.amenities || []).flatMap((x) => [...new Set([x.value,...(x.aliases||[])])].map(v=>[v,x.label])),
           ),
         });
       })
@@ -515,7 +517,7 @@ function Hotels() {
     ...filters.bedTypes.map((v) => ({
       key: "bedTypes",
       value: v,
-      label: v,
+      label: filterLabels.bedTypes?.[v] || v,
     })),
 
     ...filters.amenities.map((v) => ({

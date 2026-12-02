@@ -1,16 +1,21 @@
+import Payment from "../../models/Payment.js";
+import Review from "../../models/Review.js";
+import { operationFilters } from "../ownerBooking.service.js";
+import { dateOnly } from "../../utils/booking.js";
 import Booking from "../../models/Booking.js";
 import User from "../../models/User.js";
 import Hotel from "../../models/Hotel.js";
 import AIInsight from "../../models/AIInsight.js";
-import { TZ, buckets } from "../../utils/dateRange.js";
+import { TZ, buckets, ymd } from "../../utils/dateRange.js";
 
-/**
- * ĐỊNH NGHĨA DOANH THU (cả nhóm cần thống nhất):
- * booking đã thanh toán (paymentStatus = PAID) và chưa bị huỷ/hoàn tiền,
- * tính theo ngày tạo booking (createdAt) theo giờ Việt Nam.
- */
-export const PAID_MATCH = { paymentStatus: "PAID", status: { $in: ["CONFIRMED", "CHECKED_IN", "COMPLETED"] } };
-const STATUSES = ["PENDING", "CONFIRMED", "CHECKED_IN", "COMPLETED", "CANCELLED"];
+// Same receipt definition as ownerRevenue.service: successful non-MOCK payments with paidAt.
+const STATUSES = ["PENDING", "PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN", "COMPLETED", "CANCELLED", "NO_SHOW"];
+export const receiptStages = (range) => [
+  { $match: { status: "SUCCEEDED", method: { $ne: "MOCK" }, paidAt: { $type: "date", ...inRange(range) } } },
+  { $lookup: { from: "bookings", localField: "bookingId", foreignField: "_id", as: "booking" } },
+  { $unwind: "$booking" },
+];
+const receipts = (range, stages) => Payment.aggregate([...receiptStages(range), ...stages]);
 
 const inRange = ({ start, end }) => ({ $gte: start, $lte: end });
 const dateKey = (groupBy, field = "$createdAt") => ({ $dateToString: { format: groupBy === "month" ? "%Y-%m" : "%Y-%m-%d", date: field, timezone: TZ } });
@@ -19,7 +24,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 
 const periodMetrics = async (range) => {
   const [rev, agg, newCustomers] = await Promise.all([
-    Booking.aggregate([{ $match: { ...PAID_MATCH, createdAt: inRange(range) } }, { $group: { _id: null, revenue: { $sum: "$totalAmount" } } }]),
+    receipts(range, [{ $group: { _id: null, revenue: { $sum: "$amount" } } }]),
     Booking.aggregate([
       { $match: { createdAt: inRange(range) } },
       { $group: { _id: null, total: { $sum: 1 }, cancelled: { $sum: { $cond: [{ $eq: ["$status", "CANCELLED"] }, 1, 0] } } } },
@@ -34,17 +39,23 @@ const periodMetrics = async (range) => {
 export const getOverview = async ({ start, end }) => {
   const span = end.getTime() - start.getTime() + 1;
   const prevRange = { start: new Date(start.getTime() - span), end: new Date(start.getTime() - 1) };
-  const [cur, old, totalCustomers, totalOwners, approvedHotels, pendingHotels] = await Promise.all([
+  const filters = operationFilters(dateOnly(ymd(new Date())));
+  const [cur, old, totalCustomers, totalOwners, approvedHotels, pendingHotels, overdue, unpaid, reviewCount, staying, reviews] = await Promise.all([
     periodMetrics({ start, end }),
     periodMetrics(prevRange),
     User.countDocuments({ role: "CUSTOMER" }),
     User.countDocuments({ role: "HOTEL_OWNER" }),
     Hotel.countDocuments({ status: "APPROVED" }),
     Hotel.countDocuments({ status: "PENDING_APPROVAL" }),
+    Booking.countDocuments(filters.overdue), Booking.countDocuments(filters.unpaid),
+    Booking.countDocuments(filters.paymentReview), Booking.countDocuments(filters.staying),
+    Review.aggregate([{ $match: { status: "PUBLISHED", createdAt: inRange({start,end}) } }, { $group: { _id: null, count: { $sum: 1 }, average: { $avg: "$rating" } } }]),
   ]);
   const m = (k) => ({ value: cur[k], previous: old[k], change: pct(cur[k], old[k]) });
   return {
     period: { from: start, to: end },
+    operations: { overdue, unpaid, reviewCount, staying },
+    reviews: { count: reviews[0]?.count || 0, average: reviews[0]?.average ?? null },
     totals: { totalCustomers, totalOwners, approvedHotels, pendingHotels },
     metrics: {
       revenue: m("revenue"), bookings: m("bookings"), newCustomers: m("newCustomers"),
@@ -55,12 +66,11 @@ export const getOverview = async ({ start, end }) => {
 };
 
 export const getRevenueSeries = async (range, groupBy) => {
-  const rows = await Booking.aggregate([
-    { $match: { ...PAID_MATCH, createdAt: inRange(range) } },
-    { $group: { _id: dateKey(groupBy), revenue: { $sum: "$totalAmount" }, bookings: { $sum: 1 } } },
+  const rows = await receipts(range, [
+    { $group: { _id: dateKey(groupBy, "$paidAt"), revenue: { $sum: "$amount" }, bookings: { $addToSet: "$bookingId" }, transactions: { $sum: 1 } } },
   ]);
   const map = new Map(rows.map((r) => [r._id, r]));
-  return buckets(range.start, range.end, groupBy).map((k) => ({ date: k, revenue: map.get(k)?.revenue || 0, bookings: map.get(k)?.bookings || 0 }));
+  return buckets(range.start, range.end, groupBy).map((k) => ({ date: k, revenue: map.get(k)?.revenue || 0, bookings: map.get(k)?.bookings?.length || 0, transactions: map.get(k)?.transactions || 0 }));
 };
 
 export const getBookingsByStatus = async (range) => {
@@ -70,13 +80,12 @@ export const getBookingsByStatus = async (range) => {
 };
 
 export const getTopHotels = (range, limit) =>
-  Booking.aggregate([
-    { $match: { ...PAID_MATCH, createdAt: inRange(range) } },
-    { $group: { _id: "$hotelId", revenue: { $sum: "$totalAmount" }, bookings: { $sum: 1 } } },
+  receipts(range, [
+    { $group: { _id: "$booking.hotelId", revenue: { $sum: "$amount" }, bookings: { $addToSet: "$bookingId" } } },
     { $sort: { revenue: -1 } }, { $limit: limit },
     { $lookup: { from: "hotels", localField: "_id", foreignField: "_id", as: "hotel" } },
     { $unwind: { path: "$hotel", preserveNullAndEmptyArrays: true } },
-    { $project: { _id: 0, hotelId: "$_id", name: { $ifNull: ["$hotel.name", "(đã xoá)"] }, city: "$hotel.address.city", revenue: 1, bookings: 1 } },
+    { $project: { _id: 0, hotelId: "$_id", name: { $ifNull: ["$hotel.name", "(đã xoá)"] }, city: "$hotel.address.city", revenue: 1, bookings: { $size: "$bookings" } } },
   ]);
 
 export const getCustomerStats = async (range, groupBy, limit) => {
@@ -85,13 +94,14 @@ export const getCustomerStats = async (range, groupBy, limit) => {
       { $match: { role: "CUSTOMER", createdAt: inRange(range) } },
       { $group: { _id: dateKey(groupBy), count: { $sum: 1 } } },
     ]),
-    Booking.aggregate([
-      { $match: { ...PAID_MATCH, createdAt: inRange(range) } },
-      { $group: { _id: "$userId", spent: { $sum: "$totalAmount" }, bookings: { $sum: 1 } } },
-      { $sort: { spent: -1 } }, { $limit: limit },
+    receipts(range, [
+      { $match: { "booking.userId": { $ne: null } } },
+      { $group: { _id: "$booking.userId", spent: { $sum: "$amount" }, bookings: { $addToSet: "$bookingId" } } },
       { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
-      { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
-      { $project: { _id: 0, userId: "$_id", fullName: "$user.fullName", email: "$user.email", spent: 1, bookings: 1 } },
+      { $unwind: "$user" },
+      { $match: { "user.role": "CUSTOMER" } },
+      { $sort: { spent: -1 } }, { $limit: limit },
+      { $project: { _id: 0, userId: "$_id", fullName: "$user.fullName", email: "$user.email", spent: 1, bookings: { $size: "$bookings" } } },
     ]),
   ]);
   const map = new Map(rows.map((r) => [r._id, r.count]));
@@ -114,4 +124,12 @@ export const getCancellation = async (range, groupBy) => {
 };
 
 // Dữ liệu do module AI (Quân) ghi vào collection ai_insights; admin chỉ đọc
-export const getAiInsights = () => AIInsight.find().sort({ createdAt: -1 }).limit(5).populate("hotelId", "name").lean();
+export const getAiInsights = async ({ page, limit, source }) => {
+  const filter = source === "legacy" ? { source: { $nin: ["AI", "RULES"] } } : source ? { source } : {};
+  const total = await AIInsight.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  page = Math.min(page, totalPages);
+  const items = await AIInsight.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit)
+    .select("hotelId period source focus insight recommendations createdAt metricVersion").populate("hotelId", "name").lean();
+  return { items, pagination: { page, limit, total, totalPages } };
+};

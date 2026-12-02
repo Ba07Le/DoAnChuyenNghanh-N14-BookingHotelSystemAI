@@ -29,7 +29,7 @@ export const BOOKING_STATUS_LABELS = {
   CONFIRMED: "Đã xác nhận",
   CHECKED_IN: "Đang lưu trú",
   COMPLETED: "Đã hoàn thành",
-  CANCELLED: "Đã hủy",
+  CANCELLED: "Đã hủy", NO_SHOW: "Khách không đến",
 };
 
 export const PAYMENT_STATUS_LABELS = {

@@ -43,7 +43,7 @@ r.delete("/coupons/:id", id, coupons.remove);
 // Dashboard & analytics
 const range = validate(v.rangeQuery, "query");
 r.get("/dashboard/overview", range, dash.overview);
-r.get("/dashboard/ai-insights", dash.aiInsights);
+r.get("/dashboard/ai-insights", validate(v.aiInsightListQuery, "query"), dash.aiInsights);
 r.get("/analytics/revenue", range, dash.revenue);
 r.get("/analytics/bookings-by-status", range, dash.bookingsByStatus);
 r.get("/analytics/top-hotels", range, dash.topHotels);

@@ -69,7 +69,11 @@ export default function ChatWidget() {
   };
 
   // after ALL hooks: hide on admin/owner pages
-  if (pathname.startsWith("/admin") || pathname.startsWith("/owner"))
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/owner") ||
+    pathname.startsWith("/hotel-owner")
+  )
     return null;
 
   return (

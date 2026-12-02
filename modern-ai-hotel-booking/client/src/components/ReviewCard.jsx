@@ -1,3 +1,4 @@
+import { REVIEW_CRITERIA } from "../utils/reviewCriteria";
 import { CheckCircle2, MessageSquare, Star } from "lucide-react";
 import { useState } from "react";
 import ImageLightbox from "./ImageLightbox";
@@ -97,6 +98,7 @@ export default function ReviewCard({ review }) {
             </p>
           )}
 
+          {review.criteria && <div className="sy-review-criteria-display">{REVIEW_CRITERIA.map(([key,label])=><span key={key}>{label} <b>{review.criteria[key]}/5</b></span>)}</div>}
           {/* Danh sách hình ảnh thực tế đính kèm */}
           {images.length > 0 && (
             <div className="mt-4">

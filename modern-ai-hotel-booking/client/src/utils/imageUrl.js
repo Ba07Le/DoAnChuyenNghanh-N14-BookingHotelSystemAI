@@ -1,3 +1,4 @@
+import api from "../api/apiClient";
 /**
  * Chuẩn hoá đường dẫn hình ảnh:
  * - Nếu là URL đầy đủ (http://, https://) hoặc blob:/data:, giữ nguyên.
@@ -9,8 +10,7 @@ export const getImageUrl = (url) => {
   if (!trimmed) return "";
 
   if (
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
+    /^https?:\/\//i.test(trimmed) ||
     trimmed.startsWith("blob:") ||
     trimmed.startsWith("data:")
   ) {
@@ -18,7 +18,7 @@ export const getImageUrl = (url) => {
   }
 
   const backendHost =
-    (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+    (api.defaults.baseURL || import.meta.env.VITE_API_URL || "http://localhost:5001/api").replace(/\/api\/?$/, "");
 
   return `${backendHost}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
 };

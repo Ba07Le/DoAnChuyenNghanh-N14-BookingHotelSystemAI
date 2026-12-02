@@ -15,6 +15,8 @@ const hotelSchema = new mongoose.Schema({
   contact: { phone: String, email: String, website: String },
   status: { type: String, enum: ["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED", "SUSPENDED"], default: "DRAFT", index: true },
   // [ADMIN] 3 field mới phục vụ duyệt khách sạn
+  suspensionReason: { type: String, default: "", maxlength: 500 },
+  operationRevision: { type: Number, default: 0 },
   rejectReason: { type: String, default: "" },
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   reviewedAt: Date,

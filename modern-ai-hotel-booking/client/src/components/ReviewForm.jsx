@@ -50,7 +50,10 @@ const compressImageFile = (file) =>
  * - Viết tiêu đề & nhận xét
  * - Thêm ảnh (chọn file từ máy hoặc dán link URL, tối đa 5 ảnh)
  */
+import { REVIEW_CRITERIA } from "../utils/reviewCriteria";
+
 function ReviewForm({ hotelName, initial, submitting, error, onSubmit, onClose }) {
+  const [criteria, setCriteria] = useState(initial?.criteria || {});
   const [rating, setRating] = useState(initial?.rating ?? 0);
   const [hovered, setHovered] = useState(0);
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -145,8 +148,11 @@ function ReviewForm({ hotelName, initial, submitting, error, onSubmit, onClose }
       return;
     }
 
+    const count = REVIEW_CRITERIA.filter(([key]) => criteria[key]).length;
+    if (count && count !== REVIEW_CRITERIA.length) { setLocalError("Vui lòng chấm đủ 6 tiêu chí hoặc bỏ điểm chi tiết."); return; }
     setLocalError("");
     onSubmit({
+      ...(count ? { criteria } : {}),
       rating,
       title: title.trim(),
       comment: comment.trim(),
@@ -234,6 +240,11 @@ function ReviewForm({ hotelName, initial, submitting, error, onSubmit, onClose }
             </p>
           </div>
 
+          <section className="sy-review-criteria-form">
+            <div className="flex flex-wrap items-center justify-between gap-2"><strong>Đánh giá chi tiết</strong>{!initial?.criteria && <button type="button" onClick={()=>setCriteria({})}>Bỏ điểm chi tiết</button>}</div>
+            <p>Không bắt buộc. Nếu chọn, hãy chấm đủ 6 tiêu chí.</p>
+            {REVIEW_CRITERIA.map(([key,label])=><div className="sy-review-criteria-row" key={key}><span>{label}</span><div role="group" aria-label={label}>{[1,2,3,4,5].map(n=><button key={n} type="button" aria-label={`${label}: ${n} sao`} aria-pressed={criteria[key]===n} onClick={()=>setCriteria(old=>({...old,[key]:n}))} className={n<=(criteria[key]||0)?"selected":""}>★</button>)}</div><small>{criteria[key]||"—"}/5</small></div>)}
+          </section>
           {/* Tiêu đề đánh giá */}
           <div>
             <label className="block text-sm font-semibold text-slate-800">

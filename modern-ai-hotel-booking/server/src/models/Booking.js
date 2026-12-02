@@ -111,6 +111,24 @@ const bookingSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Physical allocation may be planned before check-in; snapshots remain after checkout.
+    assignedRooms: { type: [{ _id: false, roomId: { type: mongoose.Schema.Types.ObjectId, ref: "Room", required: true }, roomNumber: String, floor: Number }], default: [] },
+    roomAssignmentHistory: { type: [{ _id: false, at: Date,
+      from: [{ _id: false, roomId: { type: mongoose.Schema.Types.ObjectId, ref: "Room" }, roomNumber: String, floor: Number }],
+      to: [{ _id: false, roomId: { type: mongoose.Schema.Types.ObjectId, ref: "Room" }, roomNumber: String, floor: Number }]
+    }], default: [] },
+    cancelledAt: Date,
+    cancellationReason: { type: String, maxlength: 500 },
+    cancelledBy: String,
+    latePaymentAt: Date,
+    noShowAt: Date,
+    noShowReason: { type: String, maxlength: 500 },
+    paymentReconciledAt: Date,
+    paymentReconciliationNote: { type: String, maxlength: 500 },
+    checkedInAt: Date,
+    checkedOutAt: Date,
+    reconciledAt: Date, // Owner confirmed a past stay without a recorded check-in.
+
     // Trạng thái đặt phòng
     status: {
       type: String,
@@ -121,6 +139,7 @@ const bookingSchema = new mongoose.Schema(
         "CHECKED_IN",
         "COMPLETED",
         "CANCELLED",
+        "NO_SHOW",
       ],
       default: "PENDING",
       index: true,
@@ -152,6 +171,8 @@ bookingSchema.index({
   checkIn: 1,
   checkOut: 1,
 });
+
+bookingSchema.index({ hotelId: 1, status: 1, "assignedRooms.roomId": 1 });
 
 const Booking = mongoose.model("Booking", bookingSchema);
 

@@ -1,0 +1,1 @@
+export const REVIEW_CRITERIA = [['cleanliness', 'Vệ sinh'], ['amenities', 'Tiện nghi'], ['service', 'Nhân viên & dịch vụ'], ['comfort', 'Sự thoải mái'], ['location', 'Vị trí'], ['value', 'Đáng giá tiền']];

@@ -43,6 +43,8 @@ const userSchema = new mongoose.Schema(
       default: "ACTIVE",
     },
 
+    tokenVersion: { type: Number, default: 0, select: false, min: 0 },
+
     emailVerified: {
       type: Boolean,
       default: false,

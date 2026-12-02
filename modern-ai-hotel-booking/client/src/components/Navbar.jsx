@@ -254,7 +254,9 @@ function Navbar() {
                           onClick={() => {
                             setOpenProfile(false);
                             navigate(
-                              user?.role === "ADMIN" ? "/admin" : "/dashboard",
+                              user?.role === "ADMIN"
+                                ? "/admin"
+                                : "/hotel-owner",
                             ); // [ADMIN] admin vào trang quản trị riêng
                           }}
                           className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-900"

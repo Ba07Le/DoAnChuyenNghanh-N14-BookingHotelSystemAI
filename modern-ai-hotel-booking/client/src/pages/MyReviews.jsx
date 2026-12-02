@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
+import { REVIEW_CRITERIA } from "../utils/reviewCriteria";
 import { deleteReview, getMyReviews, updateReview } from "../api/reviewApi";
 import ImageLightbox from "../components/ImageLightbox";
 import ReviewForm from "../components/ReviewForm";
@@ -74,6 +75,7 @@ function MyReviews() {
             ? {
                 ...item,
                 rating: data.rating,
+                criteria: data.criteria,
                 title: data.title,
                 comment: data.comment,
                 images: data.images,
@@ -365,6 +367,7 @@ function MyReviews() {
                         </div>
                       </div>
                     )}
+                    {review.criteria && <div className="sy-review-criteria-display">{REVIEW_CRITERIA.map(([key,label])=><span key={key}>{label} <b>{review.criteria[key]}/5</b></span>)}</div>}
                     {review.hotelResponse?.content && (
                       <aside className="sy-reviews-response">
                         <h3>

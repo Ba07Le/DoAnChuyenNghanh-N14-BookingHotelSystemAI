@@ -2,10 +2,17 @@ import mongoose from "mongoose";
 
 import Booking from "../models/Booking.js";
 import Payment from "../models/Payment.js";
-import Inventory from "../models/Inventory.js";
+import RoomType from "../models/RoomType.js";
+import Hotel from "../models/Hotel.js";
+import Notification from "../models/Notification.js";
+import { bookingActions, cancelOwnerBooking } from "../services/ownerBooking.service.js";
+import { cancelBooking as adminCancelBooking } from "../services/admin/adminBooking.service.js";
+import { auditCtx } from "../services/audit.service.js";
+import { dateOnly } from "../utils/booking.js";
+import { ymd } from "../utils/dateRange.js";
+import { httpError } from "../utils/httpError.js";
 
 import * as bookingService from "../services/booking.service.js";
-import { createNotification } from "../services/notification.service.js";
 import { completePastBookings } from "../services/bookingLifecycle.service.js";
 
 // Chuyển lỗi async về Express error handler
@@ -56,9 +63,12 @@ export const myBookings = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .lean();
 
+  const paid = await Payment.find({bookingId:{$in:data.map(b=>b._id)},status:"SUCCEEDED"}).select("bookingId status").lean();
+  const paidIds = new Set(paid.map(p=>String(p.bookingId)));
+  const today = dateOnly(ymd(new Date()));
   return res.json({
     success: true,
-    data,
+    data: data.map(b=>({...b, canCancel:bookingActions(b,paidIds.has(String(b._id))?[{status:"SUCCEEDED"}]:[],today).cancel})),
   });
 });
 
@@ -130,7 +140,7 @@ export const markPaid = asyncHandler(async (req, res) => {
       }
 
       if (
-        ["CANCELLED", "COMPLETED"].includes(booking.status) ||
+        ["CANCELLED", "COMPLETED", "NO_SHOW"].includes(booking.status) ||
         booking.paymentStatus !== "UNPAID"
       ) {
         const error = new Error("Booking không thể thanh toán demo.");
@@ -171,136 +181,34 @@ export const markPaid = asyncHandler(async (req, res) => {
   });
 });
 
-// HỦY BOOKING - CẬP NHẬT TRẠNG THÁI VÀ TỒN KHO
-export const cancelBooking = asyncHandler(async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({
-      success: false,
-      message: "Mã booking không hợp lệ.",
-    });
+// Hủy booking: cùng quy tắc và khóa giao dịch với Owner/Admin.
+export const cancelBooking = asyncHandler(async (req,res)=>{
+  const id=req.params.id;
+  if(!mongoose.isValidObjectId(id)) throw httpError(400,"Mã booking không hợp lệ.");
+  if(req.user.role==="ADMIN") {
+    const reason=typeof req.body?.reason==="string"?req.body.reason.trim():"";
+    if(reason.length<5||reason.length>500) throw httpError(400,"Nhập lý do hủy từ 5–500 ký tự.");
+    const data=await adminCancelBooking(auditCtx(req),id,{reason});
+    return res.json({success:true,message:"Đã hủy booking.",data});
   }
-
-  const filter =
-    req.user.role === "ADMIN"
-      ? { _id: req.params.id }
-      : {
-          _id: req.params.id,
-          userId: req.user._id,
-        };
-
-  const session = await mongoose.startSession();
-  let cancelledBooking;
-
+  const session=await mongoose.startSession();
+  let data;
   try {
-    await session.withTransaction(async () => {
-      const booking = await Booking.findOne(filter).session(session);
-
-      if (!booking) {
-        const error = new Error("Không tìm thấy booking.");
-        error.status = 404;
-        throw error;
-      }
-
-      if (["COMPLETED", "CANCELLED", "CHECKED_IN"].includes(booking.status)) {
-        const error = new Error("Booking không thể hủy ở trạng thái hiện tại.");
-        error.status = 400;
-        throw error;
-      }
-
-      // Không tự đánh dấu REFUNDED khi chưa hoàn tiền thật
-      if (booking.paymentStatus !== "UNPAID") {
-        const error = new Error(
-          "Booking đã thanh toán. Vui lòng xử lý hoàn tiền trước khi hủy.",
-        );
-        error.status = 409;
-        throw error;
-      }
-
-      const updated = await Booking.updateOne(
-        {
-          _id: booking._id,
-          status: booking.status,
-          paymentStatus: "UNPAID",
-        },
-        {
-          $set: {
-            status: "CANCELLED",
-          },
-        },
-        { session },
-      );
-
-      if (updated.matchedCount !== 1) {
-        const error = new Error(
-          "Booking đã thay đổi trạng thái. Vui lòng thử lại.",
-        );
-        error.status = 409;
-        throw error;
-      }
-
-      // Hoàn tồn kho cho từng đêm đã giữ phòng
-      const dates = [];
-
-      for (
-        let d = new Date(booking.checkIn);
-        d < booking.checkOut;
-        d.setUTCDate(d.getUTCDate() + 1)
-      ) {
-        dates.push(new Date(d));
-      }
-
-      const inventoryResult = await Inventory.updateMany(
-        {
-          roomTypeId: booking.roomTypeId,
-          date: { $in: dates },
-        },
-        {
-          $inc: {
-            availableRooms: booking.rooms,
-          },
-        },
-        { session },
-      );
-
-      if (inventoryResult.matchedCount !== dates.length) {
-        const error = new Error("Không thể hoàn tồn kho đầy đủ cho booking.");
-        error.status = 409;
-        throw error;
-      }
-
-      cancelledBooking = {
-        ...booking.toObject(),
-        status: "CANCELLED",
-      };
+    await session.withTransaction(async()=>{
+      const b=await Booking.findOne({_id:id,userId:req.user._id}).session(session);
+      if(!b) throw httpError(404,"Không tìm thấy booking.");
+      const gate=await RoomType.updateOne({_id:b.roomTypeId,hotelId:b.hotelId},{$inc:{operationRevision:1}},{session});
+      if(!gate.matchedCount) throw httpError(409,"Không tìm thấy loại phòng liên quan.");
+      const payments=await Payment.find({bookingId:b._id}).select("method status amount").session(session).lean();
+      await cancelOwnerBooking(b,payments,session,"Khách hàng yêu cầu hủy đơn.",dateOnly(ymd(new Date())),"CUSTOMER");
+      await b.save({session});
+      const hotel=await Hotel.findById(b.hotelId).select("ownerId").session(session).lean();
+      const recipients=[...new Set([b.userId,hotel?.ownerId].filter(Boolean).map(String))];
+      if(recipients.length) await Notification.create(recipients.map(userId=>({userId,type:"BOOKING_CANCELLED",title:"Đơn đặt phòng đã hủy",message:`Đơn ${b.bookingCode} đã được khách hàng hủy.`,data:{bookingId:b._id,hotelId:b.hotelId}})),{session});
+      data=b.toObject();
     });
-  } finally {
-    await session.endSession();
-  }
-
-  // Chỉ tạo thông báo sau khi transaction thành công
-  // Khách vãng lai không có userId nên không tạo notification
-  if (cancelledBooking.userId) {
-    try {
-      await createNotification({
-        userId: cancelledBooking.userId,
-        type: "BOOKING_CANCELLED",
-        title: "Đã hủy đặt phòng",
-        message: `Booking ${cancelledBooking.bookingCode} đã được hủy.`,
-        data: {
-          bookingId: cancelledBooking._id,
-          hotelId: cancelledBooking.hotelId,
-        },
-      });
-    } catch (error) {
-      console.error("Không thể tạo thông báo hủy:", error);
-    }
-  }
-
-  return res.json({
-    success: true,
-    message: "Đã hủy booking.",
-    data: cancelledBooking,
-  });
+  } finally {await session.endSession();}
+  return res.json({success:true,message:"Đã hủy booking.",data});
 });
 
 // DANH SÁCH BOOKING DÀNH CHO ADMIN

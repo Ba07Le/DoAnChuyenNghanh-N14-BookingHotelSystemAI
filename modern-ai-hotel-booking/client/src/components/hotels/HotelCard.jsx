@@ -1,7 +1,17 @@
+import { getImageUrl } from "../../utils/imageUrl";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useWishlist } from "../../context/WishlistContext";
-import { ArrowUpRight, Bath, Heart, MapPin, Star, Waves, Wifi, Wind } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bath,
+  Heart,
+  MapPin,
+  Star,
+  Waves,
+  Wifi,
+  Wind,
+} from "lucide-react";
 
 function HotelCard({ hotel, searchParams = "" }) {
   const { isLiked, toggleLike } = useWishlist();
@@ -43,7 +53,7 @@ function HotelCard({ hotel, searchParams = "" }) {
         {/* IMAGE */}
         <div className="sy-hotel-card-media relative overflow-hidden">
           <img
-            src={hotel.image}
+            src={getImageUrl(hotel.image)}
             alt={hotel.name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -94,7 +104,14 @@ function HotelCard({ hotel, searchParams = "" }) {
           <div className="flex flex-1 flex-col">
             {/* Hotel type */}
             <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-600">
-              {({ HOTEL: "Khách sạn", RESORT: "Resort", VILLA: "Villa", APARTMENT: "Căn hộ", HOMESTAY: "Homestay", BOUTIQUE: "Boutique Hotel" })[hotel.hotelType] || "Nơi lưu trú"}
+              {{
+                HOTEL: "Khách sạn",
+                RESORT: "Resort",
+                VILLA: "Villa",
+                APARTMENT: "Căn hộ",
+                HOMESTAY: "Homestay",
+                BOUTIQUE: "Boutique Hotel",
+              }[hotel.hotelType] || "Nơi lưu trú"}
             </div>
 
             {/* Name */}
@@ -136,8 +153,24 @@ function HotelCard({ hotel, searchParams = "" }) {
 
             {/* Rating */}
             {Number(hotel.reviews) > 0 ? (
-              <div className="sy-hotel-rating"><strong>{hotel.rating}</strong><div><p>{hotel.rating >= 4.8 ? "Xuất sắc" : hotel.rating >= 4.5 ? "Rất tốt" : hotel.rating >= 4 ? "Tốt" : "Đánh giá khách hàng"}</p><small>{hotel.reviews} đánh giá</small></div></div>
-            ) : <p className="sy-hotel-unrated">Chưa có đánh giá</p>}
+              <div className="sy-hotel-rating">
+                <strong>{hotel.rating}</strong>
+                <div>
+                  <p>
+                    {hotel.rating >= 4.8
+                      ? "Xuất sắc"
+                      : hotel.rating >= 4.5
+                        ? "Rất tốt"
+                        : hotel.rating >= 4
+                          ? "Tốt"
+                          : "Đánh giá khách hàng"}
+                  </p>
+                  <small>{hotel.reviews} đánh giá</small>
+                </div>
+              </div>
+            ) : (
+              <p className="sy-hotel-unrated">Chưa có đánh giá</p>
+            )}
 
             {/* Amenities */}
             <div className="mt-5 flex flex-wrap gap-2">
@@ -209,7 +242,7 @@ function HotelCard({ hotel, searchParams = "" }) {
     active:scale-[0.98]
   "
             >
-              Xem chi tiết <ArrowUpRight size={16}/>
+              Xem chi tiết <ArrowUpRight size={16} />
             </Link>
           </div>
         </div>

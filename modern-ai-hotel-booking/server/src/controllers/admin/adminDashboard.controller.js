@@ -11,10 +11,13 @@ export const bookingsByStatus = async (req, res) => ok(res, await stats.getBooki
 export const topHotels = async (req, res) => ok(res, await stats.getTopHotels(range(req), req.valid.query.limit));
 export const customers = async (req, res) => ok(res, await stats.getCustomerStats(range(req), req.valid.query.groupBy, req.valid.query.limit));
 export const cancellation = async (req, res) => ok(res, await stats.getCancellation(range(req), req.valid.query.groupBy));
-export const aiInsights = async (req, res) => ok(res, await stats.getAiInsights());
+export const aiInsights = async (req, res) => {
+  const { items, pagination } = await stats.getAiInsights(req.valid.query);
+  res.json({ success: true, data: items, pagination });
+};
 
 export const auditLogs = async (req, res) => {
   const q = req.valid.query;
-  const { items, total } = await listAuditLogs(q);
-  res.json({ success: true, data: items, pagination: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) } });
+  const { items, total, summary, actions } = await listAuditLogs(q);
+  res.json({ success: true, data: items, summary, actions, pagination: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) } });
 };

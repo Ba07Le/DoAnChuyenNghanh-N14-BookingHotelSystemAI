@@ -34,6 +34,7 @@ import MyReviews from "./pages/MyReviews";
 // ===============================
 // ADMIN
 // ===============================
+import HotelOwner from "./pages/HotelOwner";
 import ManagerLogin from "./pages/ManagerLogin";
 import AdminRoute from "./components/admin/AdminRoute";
 import AdminLayout from "./components/admin/AdminLayout";
@@ -87,6 +88,7 @@ function App() {
       <Route path="/staff/login" element={<ManagerLogin />} />
 
       {/* ADMIN */}
+      <Route path="/hotel-owner" element={<HotelOwner />} />
       <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
       <Route
         path="/admin"

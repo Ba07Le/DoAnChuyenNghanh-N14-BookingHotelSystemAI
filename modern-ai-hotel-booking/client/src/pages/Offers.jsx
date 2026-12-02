@@ -20,7 +20,7 @@ import Footer from "../components/Footer";
 
 const money = (value) => Number(value || 0).toLocaleString("vi-VN") + "₫";
 const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString("vi-VN") : "";
+  value ? new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
 const normalize = (value) =>
   String(value || "")
     .toLowerCase()
@@ -265,13 +265,14 @@ export default function Offers() {
                         <CalendarDays size={17} /> {formatDate(offer.startDate)}{" "}
                         – {formatDate(offer.endDate)}
                       </p>
+                      {(offer.applicableHotels?.length > 0 || offer.applicableRoomTypes?.length > 0) && <p><BedDouble size={17}/> Áp dụng có giới hạn khách sạn/loại phòng; kiểm tra khi đặt phòng.</p>}
                       {Number(offer.minBookingAmount) > 0 && (
                         <p>
                           <Wallet size={17} /> Đơn từ{" "}
                           {money(offer.minBookingAmount)}
                         </p>
                       )}
-                      {Number(offer.maxDiscount) > 0 && (
+                      {offer.discountType === "PERCENTAGE" && Number(offer.maxDiscount) > 0 && (
                         <p>
                           <TicketPercent size={17} /> Giảm tối đa{" "}
                           {money(offer.maxDiscount)}

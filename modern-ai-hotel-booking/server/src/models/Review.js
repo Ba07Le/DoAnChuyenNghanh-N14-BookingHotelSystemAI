@@ -37,6 +37,15 @@ const reviewSchema = new mongoose.Schema(
       },
     },
 
+    criteria: { type: new mongoose.Schema({
+      cleanliness: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+      amenities: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+      service: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+      comfort: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+      location: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+      value: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+    }, { _id: false }), default: undefined },
+
     // Tiêu đề đánh giá
     title: {
       type: String,

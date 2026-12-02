@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import HotelType from "../models/HotelType.js";
 import Destination from "../models/Destination.js";
+import BedType from "../models/BedType.js";
 import Amenity from "../models/Amenity.js";
 import Hotel from "../models/Hotel.js";
 import RoomType from "../models/RoomType.js";
@@ -47,6 +48,7 @@ const seed = async () => {
     RoomType,
     Hotel,
     Coupon,
+    BedType,
     Amenity,
     Destination,
     HotelType,

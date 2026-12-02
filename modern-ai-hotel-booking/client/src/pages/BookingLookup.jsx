@@ -1,3 +1,4 @@
+import { getImageUrl } from "../utils/imageUrl";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -108,7 +109,7 @@ function BookingLookupContent() {
 
   const customer = isAuthenticated && user?.role === "CUSTOMER";
   const pending = ["PENDING", "PENDING_PAYMENT"].includes(booking?.status);
-  const cancelled = booking?.status === "CANCELLED";
+  const cancelled = ["CANCELLED", "NO_SHOW"].includes(booking?.status);
   const StatusIcon = cancelled ? XCircle : pending ? Clock : CheckCircle2;
 
   return (
@@ -274,7 +275,7 @@ function BookingLookupContent() {
                 <div className="relative flex min-h-[200px] items-end overflow-hidden bg-[#103c42] sm:min-h-[230px]">
                   {booking.hotel?.images?.[0]?.url ? (
                     <img
-                      src={booking.hotel.images[0].url}
+                      src={getImageUrl(booking.hotel.images[0].url)}
                       alt={booking.hotel.name || "Khách sạn"}
                       className="absolute inset-0 h-full w-full object-cover"
                     />

@@ -1,3 +1,4 @@
+import { getImageUrl } from "../../utils/imageUrl";
 import { CalendarDays, Clock3, ShieldCheck, Users } from "lucide-react";
 import { formatDate, formatMoney } from "../../utils/booking";
 
@@ -8,11 +9,13 @@ function BookingSummary({ quote, form, loading }) {
 
   return (
     <aside className="sy-booking-summary rounded-3xl bg-slate-900 p-5 sm:p-6 text-white shadow-xl shadow-slate-900/10 sy-co-summary">
-      <div className="sy-co-summary-title">YOUR RESERVATION <h2>Tóm tắt đặt phòng</h2></div>
+      <div className="sy-co-summary-title">
+        YOUR RESERVATION <h2>Tóm tắt đặt phòng</h2>
+      </div>
       {hotel.image && (
         <div className="relative overflow-hidden rounded-2xl">
           <img
-            src={hotel.image}
+            src={getImageUrl(hotel.image)}
             alt={hotel.name}
             className="h-36 sm:h-40 w-full object-cover transition-transform duration-300 hover:scale-105"
           />
@@ -21,7 +24,9 @@ function BookingSummary({ quote, form, loading }) {
       )}
 
       <div className="mt-3.5">
-        <h2 className="text-lg sm:text-xl font-bold leading-snug">{hotel.name}</h2>
+        <h2 className="text-lg sm:text-xl font-bold leading-snug">
+          {hotel.name}
+        </h2>
         <p className="mt-0.5 text-xs sm:text-sm text-slate-400">
           {roomType.name}
           {hotel.city && ` · ${hotel.city}`}
@@ -41,7 +46,8 @@ function BookingSummary({ quote, form, loading }) {
         <li className="flex items-center gap-2.5">
           <Users size={16} className="shrink-0 text-blue-400" />
           <span>
-            {form.rooms} phòng · {form.adults + form.children} khách (tối đa {roomType.capacity.total} khách/phòng)
+            {form.rooms} phòng · {form.adults + form.children} khách (tối đa{" "}
+            {roomType.capacity.total} khách/phòng)
           </span>
         </li>
 
@@ -84,8 +90,12 @@ function BookingSummary({ quote, form, loading }) {
             )}
 
             <div className="mt-3 flex items-baseline justify-between gap-4">
-              <span className="text-xs sm:text-sm text-slate-400">Tổng cộng</span>
-              <span className="sy-co-total text-2xl font-bold text-white">{formatMoney(pricing.total)}</span>
+              <span className="text-xs sm:text-sm text-slate-400">
+                Tổng cộng
+              </span>
+              <span className="sy-co-total text-2xl font-bold text-white">
+                {formatMoney(pricing.total)}
+              </span>
             </div>
           </>
         ) : (
@@ -94,14 +104,22 @@ function BookingSummary({ quote, form, loading }) {
               <span className="text-xs text-slate-400">Giá phòng</span>
               <p className="text-xl sm:text-2xl font-bold">
                 {formatMoney(roomType.basePrice)}{" "}
-                <span className="text-xs font-normal text-slate-400">/ đêm</span>
+                <span className="text-xs font-normal text-slate-400">
+                  / đêm
+                </span>
               </p>
             </div>
-            <p className="mt-1 text-xs text-slate-400">Chọn ngày nhận và trả phòng để xem tổng tiền.</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Chọn ngày nhận và trả phòng để xem tổng tiền.
+            </p>
           </>
         )}
 
-        {loading && <p className="mt-2 text-xs text-blue-400 animate-pulse">Giá chưa được xác nhận lại. Vui lòng kiểm tra thông tin đặt phòng.</p>}
+        {loading && (
+          <p className="mt-2 text-xs text-blue-400 animate-pulse">
+            Giá chưa được xác nhận lại. Vui lòng kiểm tra thông tin đặt phòng.
+          </p>
+        )}
       </div>
     </aside>
   );

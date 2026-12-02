@@ -5,7 +5,6 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { getDestinations } from '../api/destinationApi';
 
-const regions = ['Tất cả','Miền Bắc','Miền Trung','Miền Nam','Tây Nguyên'];
 const normalize = value => String(value ?? '').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 export default function Destinations(){
   const [items,setItems] = useState([]);
@@ -15,7 +14,8 @@ export default function Destinations(){
   const [region,setRegion] = useState('Tất cả');
   const [retry,setRetry] = useState(0);
   useEffect(()=>{let active=true;setLoading(true);setError('');getDestinations().then(data=>{if(active)setItems(data||[])}).catch(err=>{if(active)setError(err.response?.data?.message||'Không thể tải điểm đến.')}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[retry]);
-  const filtered = useMemo(()=>items.filter(x=>(region==='Tất cả'||x.region===region)&&normalize(x.name).includes(normalize(search.trim()))),[items,region,search]);
+  const regions = useMemo(()=>['Tất cả',...new Set(items.map(d=>d.region?.trim()).filter(Boolean))],[items]);
+  const filtered = useMemo(()=>items.filter(x=>(region==='Tất cả'||x.region?.trim()===region)&&normalize(x.name).includes(normalize(search.trim()))),[items,region,search]);
   const heroImage=items.find(d=>d.image?.url)?.image?.url;
   const reset=()=>{setSearch('');setRegion('Tất cả')};
   return <div className="sy-dest-page min-h-screen"><Navbar/>
@@ -33,7 +33,7 @@ export default function Destinations(){
       <div className="sy-dest-search"><Search size={23}/><label className="sy-dest-search-field"><span>Tìm điểm đến</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Bạn muốn khám phá nơi nào?" /></label>{search&&<button type="button" aria-label="Xóa tìm kiếm" onClick={()=>setSearch('')}><X size={19}/></button>}<button type="button" className="sy-dest-primary" onClick={()=>document.getElementById('sy-dest-results')?.scrollIntoView({block:'start'})}>Khám phá <ArrowRight size={18}/></button></div>
       <section id="sy-dest-results" className="sy-dest-results">
         <div className="sy-dest-heading"><div><p className="sy-dest-kicker">01 — PLACES TO GO</p><h2>Việt Nam, đẹp theo từng miền.</h2><p>Chọn điểm đến cho kỳ nghỉ tiếp theo của bạn.</p></div><span role="status" className="sy-dest-count">{loading?'Đang tải...':error?'':`${filtered.length} điểm đến`}</span></div>
-        <div className="sy-dest-filters" role="group" aria-label="Lọc theo khu vực">{regions.map(r=><button type="button" key={r} aria-pressed={region===r} onClick={()=>setRegion(r)}>{r}<span>{items.filter(d=>r==='Tất cả'||d.region===r).length}</span></button>)}</div>
+        <div className="sy-dest-filters" role="group" aria-label="Lọc theo khu vực">{regions.map(r=><button type="button" key={r} aria-pressed={region===r} onClick={()=>setRegion(r)}>{r}<span>{items.filter(d=>r==='Tất cả'||d.region?.trim()===r).length}</span></button>)}</div>
         {loading?<div className="sy-dest-grid" aria-busy="true">{Array.from({length:6},(_,i)=><div key={i} className="sy-dest-skeleton"/>)}</div>:error?<div className="sy-dest-empty" role="alert"><Compass size={34}/><h3>Không thể tải điểm đến</h3><p>{error}</p><button className="sy-dest-primary" onClick={()=>setRetry(n=>n+1)}><RefreshCw size={16}/> Thử lại</button></div>:filtered.length===0?<div className="sy-dest-empty"><Search size={34}/><h3>Chưa tìm thấy điểm đến</h3><p>Hãy thử tên địa danh khác hoặc thay đổi khu vực.</p><button className="sy-dest-primary" onClick={reset}>Xóa bộ lọc</button></div>:
         <div className={`sy-dest-grid ${filtered.length>=4?'sy-dest-editorial':''}`}>{filtered.map((d,i)=><article key={d._id||d.slug} className="sy-dest-card" style={{animationDelay:`${Math.min(i*35,210)}ms`}}>
           <Link to={`/destinations/${encodeURIComponent(d.slug)}`} aria-label={`Khám phá ${d.name}`} className="sy-dest-media">

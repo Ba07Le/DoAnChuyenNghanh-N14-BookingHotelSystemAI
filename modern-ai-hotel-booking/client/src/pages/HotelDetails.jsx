@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ImageLightbox from "../components/ImageLightbox";
 import ReviewCard from "../components/ReviewCard";
+import { REVIEW_CRITERIA } from "../utils/reviewCriteria";
 import ReviewForm from "../components/ReviewForm";
 import { useAuth } from "../context/AuthContext";
 import { getMyBookings } from "../api/bookingApi";
@@ -174,6 +175,7 @@ function HotelGuestReviews({ hotel, onSummary, requestedBookingId }) {
       {isAuthenticated ? <button type="button" className="sy-hd-primary" disabled={checking || saving || !!booking} onClick={()=>begin()}><Star size={18}/>{checking ? "Đang kiểm tra…" : "Viết đánh giá"}</button> : <Link className="sy-hd-primary" to="/login" state={{from: `/hotels/${hotel.slug}`}} aria-disabled={sessionChecking}><Star size={18}/>Đăng nhập để đánh giá</Link>}
     </div>
     <div className="sy-gr-overview"><div className="sy-gr-score"><Star size={23}/><strong>{summary?.count ? `${summary.average}/5` : "—"}</strong><span>{summary ? `${summary.count} đánh giá công khai` : "Đang tải điểm đánh giá"}</span></div><div className="sy-gr-distribution">{[5,4,3,2,1].map(n => <div key={n}><span>{n} ★</span><div className="sy-gr-track"><i style={{width: `${summary?.count ? (summary.distribution?.[n] || 0) / summary.count * 100 : 0}%`}}/></div><span>{summary?.distribution?.[n] || 0}</span></div>)}</div></div>
+    {summary?.criteria?.count > 0 && <div className="sy-review-criteria-display">{REVIEW_CRITERIA.map(([key,label])=><span key={key}>{label} <b>{Number(summary.criteria[key]).toFixed(1)}/5</b></span>)}<small>{summary.criteria.count} đánh giá có tiêu chí chi tiết</small></div>}
     {success && <div className="sy-gr-message" role="status"><CheckCircle2 size={19}/><span>{success}</span><Link to="/my-reviews">Đánh giá của tôi ↗</Link></div>}
     {error && !booking && <p className="sy-hd-error" role="alert">{error}</p>}
     {choices && !booking && <div className="sy-gr-choice">{choices.length ? <><strong>Chọn kỳ nghỉ muốn đánh giá</strong><label htmlFor="sy-gr-booking">Đơn đặt phòng đã hoàn thành</label><select id="sy-gr-booking" value={selected} onChange={e=>setSelected(e.target.value)}>{choices.map(b=><option key={b._id} value={b._id}>{b.bookingCode} · {b.roomTypeId?.name || "Phòng"} · {new Date(b.checkOut).toLocaleDateString("vi-VN")}</option>)}</select><button type="button" className="sy-hd-primary" onClick={()=>{setError("");setBooking(choices.find(b=>b._id===selected));}}>Tiếp tục</button></>:<><strong>Chưa có kỳ nghỉ đủ điều kiện đánh giá</strong><p>Bạn cần hoàn thành một đơn đặt phòng tại khách sạn này và chưa đánh giá đơn đó.</p><Link to="/bookings">Xem đặt phòng của tôi ↗</Link><Link to="/my-reviews">Đánh giá của tôi ↗</Link></>}<button type="button" className="sy-gr-secondary" onClick={()=>setChoices(null)}>Đóng</button></div>}

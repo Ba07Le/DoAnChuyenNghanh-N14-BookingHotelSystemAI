@@ -76,7 +76,11 @@ export const getRatingSummary = async (hotelId) => {
     sum += row._id * row.count;
   }
 
-  return { average: count ? Math.round((sum / count) * 10) / 10 : 0, count, distribution };
+  const [detail] = await Review.aggregate([
+    { $match: { hotelId: new mongoose.Types.ObjectId(String(hotelId)), status: "PUBLISHED", "criteria.cleanliness": { $exists: true } } },
+    { $group: { _id: null, count: { $sum: 1 }, cleanliness: { $avg: "$criteria.cleanliness" }, amenities: { $avg: "$criteria.amenities" }, service: { $avg: "$criteria.service" }, comfort: { $avg: "$criteria.comfort" }, location: { $avg: "$criteria.location" }, value: { $avg: "$criteria.value" } } },
+  ]);
+  return { average: count ? Math.round((sum / count) * 10) / 10 : 0, count, distribution, criteria: detail || null };
 };
 
 /** Tính lại điểm và số đánh giá của khách sạn từ các đánh giá thật. */
@@ -96,7 +100,7 @@ export const listHotelReviews = async (hotelId, query = {}) => {
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select("rating title comment images hotelResponse createdAt userId")
+      .select("rating criteria title comment images hotelResponse createdAt userId")
       .populate({ path: "userId", select: "fullName avatar" })
       .lean(),
     getRatingSummary(hotelId),
@@ -122,7 +126,7 @@ export const listMyReviews = (userId) =>
  * Tạo đánh giá cho một đơn đặt phòng. Điều kiện: đơn của chính người dùng, đã COMPLETED, chưa đánh giá.
  * hotelId lấy từ đơn đặt phòng, không nhận từ client.
  */
-export const createReview = async (userId, { bookingId, rating, title, comment, images }) => {
+export const createReview = async (userId, { bookingId, rating, criteria, title, comment, images }) => {
   // Nếu đã qua ngày check-out, đồng bộ đơn sang COMPLETED trước khi kiểm tra quyền đánh giá.
   await completePastBookings(userId);
   const booking = await Booking.findOne({ _id: bookingId, userId });
@@ -142,6 +146,7 @@ export const createReview = async (userId, { bookingId, rating, title, comment, 
       bookingId: booking._id,
       hotelId: booking.hotelId,
       rating,
+      criteria,
       title,
       comment,
       images: processedImages,

@@ -30,31 +30,34 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
   });
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState("");
+  const [optionsReady, setOptionsReady] = useState(false);
+  const [refreshNotice, setRefreshNotice] = useState("");
+  const normalizeBed = v => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi,"d").toLowerCase().replace(/[^a-z0-9]/g, "");
 
   useEffect(() => {
-    if (!isOpen) return;
-    let active = true;
-    setOptionsLoading(true);
-    setOptionsError("");
-    getFilterOptions()
-      .then((response) => {
-        if (!active) return;
-        if (!response.success || !response.data)
-          throw new Error("Dữ liệu bộ lọc không hợp lệ");
+    if (!isOpen) { setOptionsReady(false); return; }
+    let active = true, request = 0;
+    setRefreshNotice("");
+    setOptionsReady(false);
+    const refresh = () => {
+      const current = ++request;
+      setOptionsLoading(true);
+      setOptionsError("");
+      setOptionsReady(false);
+      getFilterOptions().then(response => {
+        if (!active || current !== request) return;
+        if (!response.success || !response.data) throw new Error("Dữ liệu bộ lọc không hợp lệ");
         setOptions(response.data);
-      })
-      .catch(() => {
-        if (active)
-          setOptionsError(
-            "Không thể tải danh mục bộ lọc. Vui lòng thử mở lại.",
-          );
-      })
-      .finally(() => {
-        if (active) setOptionsLoading(false);
+        setOptionsReady(true);
+      }).catch(() => {
+        if (active && current === request) setOptionsError("Không thể tải danh mục bộ lọc. Vui lòng thử mở lại.");
+      }).finally(() => {
+        if (active && current === request) setOptionsLoading(false);
       });
-    return () => {
-      active = false;
     };
+    refresh();
+    window.addEventListener("focus",refresh);
+    return () => { active = false; window.removeEventListener("focus",refresh); };
   }, [isOpen]);
 
   const [filters, setFilters] = useState({
@@ -81,6 +84,17 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
         amenities: [...(value.amenities || [])],
       });
   }, [isOpen, value]);
+
+  // Reconcile saved URL selections only after a successful fresh response.
+  // Legacy aliases remain accepted; unavailable options are removed on Apply.
+  const canonical = (values, rows, bed = false) => [...new Set(values.map(v => rows.find(o => o.value === v || o.aliases?.includes(v) || (bed && o.value === normalizeBed(v)))?.value).filter(Boolean))];
+  useEffect(() => {
+    if (!isOpen || !optionsReady) return;
+    const amenities=canonical(filters.amenities,options.amenities||[]), bedTypes=canonical(filters.bedTypes,options.bedTypes||[],true);
+    const missing = filters.amenities.some(v=>!canonical([v],options.amenities||[]).length) || filters.bedTypes.some(v=>!canonical([v],options.bedTypes||[],true).length);
+    if (missing) setRefreshNotice("Một số tiện nghi hoặc loại giường đã không còn khả dụng; lựa chọn cũ sẽ được bỏ khi áp dụng bộ lọc.");
+    if(JSON.stringify([amenities,bedTypes])!==JSON.stringify([filters.amenities,filters.bedTypes])) setFilters(old=>({...old,amenities,bedTypes}));
+  }, [isOpen,optionsReady,options,value,filters.amenities,filters.bedTypes]);
 
   const toggleArrayValue = (key, value) => {
     setFilters((prev) => {
@@ -119,6 +133,7 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
   };
 
   const handleApply = () => {
+    if (optionsLoading || !optionsReady) return;
     if (
       [filters.minPrice, filters.maxPrice].some(
         (v) => v !== "" && (!Number.isFinite(Number(v)) || Number(v) < 0),
@@ -261,6 +276,7 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
               Đang cập nhật dữ liệu bộ lọc...
             </p>
           )}
+          {refreshNotice && <p role="status" className="text-sm text-amber-700">{refreshNotice}</p>}
           {optionsError && (
             <p role="alert" className="text-sm text-red-600">
               {optionsError}
@@ -470,7 +486,7 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
           {/* Bed */}
           <FilterSection
             icon={<BedDouble size={17} />}
-            title="Loại giường"
+            title={`Loại giường (${(options.bedTypes || []).length})`}
             count={filters.bedTypes.length}
           >
             <div className="space-y-3">
@@ -488,18 +504,14 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
           {/* Amenities */}
           <FilterSection
             icon={<Sparkles size={17} />}
-            title="Tiện nghi"
+            title={`Tiện nghi (${(options.amenities || []).length})`}
             count={filters.amenities.length}
           >
             <div className="space-y-3">
-              {(options.amenities || []).map((amenity) => (
-                <CheckboxItem
-                  key={amenity.value}
-                  label={amenity.label}
-                  checked={filters.amenities.includes(amenity.value)}
-                  onChange={() => toggleArrayValue("amenities", amenity.value)}
-                />
-              ))}
+              {Object.entries({ BASIC:"Cơ bản", ROOM:"Trong phòng", HOTEL:"Khách sạn", FOOD:"Ẩm thực", WELLNESS:"Thư giãn & sức khỏe", OTHER:"Khác" }).map(([key,label])=>{
+                const list=(options.amenities||[]).filter(a=>(a.category||"OTHER")===key);
+                return list.length ? <div key={key} className="sy-filter-amenity-group"><h4>{label} <small>{list.length}</small></h4>{list.map(amenity=><CheckboxItem key={amenity.value} label={amenity.label} checked={filters.amenities.includes(amenity.value)} onChange={()=>toggleArrayValue("amenities",amenity.value)}/>)}</div> : null;
+              })}
             </div>
           </FilterSection>
         </div>
@@ -537,6 +549,7 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
             <button
               type="button"
               onClick={handleApply}
+              disabled={optionsLoading || !optionsReady}
               className="
                 flex-[1.5]
                 rounded-xl
@@ -547,6 +560,7 @@ const FilterDrawer = ({ isOpen, onClose, onApply, value }) => {
                 shadow-sm
                 transition
                 hover:bg-slate-800
+                disabled:opacity-50 disabled:cursor-not-allowed
                 active:scale-[0.98]
               "
             >

@@ -118,6 +118,20 @@ const preparePayment = async (req, res, method) => {
       fullName: booking.guestInfo?.fullName,
     };
 
+    const persistPendingPayment = async () => {
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          const gate = await Booking.updateOne({_id: booking._id, status: "PENDING_PAYMENT", paymentStatus: "UNPAID"}, {$currentDate: {updatedAt: true}}, {session, timestamps:false});
+          if (!gate.matchedCount) throw new Error("Đơn đã đổi trạng thái, không thể tạo thanh toán.");
+          const current = await Payment.findById(payment._id).session(session);
+          if (!current || current.status === "SUCCEEDED" || current.status === "REFUNDED") throw new Error("Giao dịch đã đổi trạng thái.");
+          // A stale request must not replace a newer gateway order.
+          if (String(current.updatedAt) !== String(payment.updatedAt)) throw new Error("Giao dịch vừa thay đổi, vui lòng thử lại.");
+          await payment.save({session});
+        });
+      } finally { await session.endSession(); }
+    };
     if (method === "SEPAY") {
       const result = createSePayCheckout({
         payment,
@@ -125,7 +139,7 @@ const preparePayment = async (req, res, method) => {
         user: paymentUser,
       });
       payment.providerOrderId = result.invoiceNumber;
-      await payment.save();
+      await persistPendingPayment();
       return res.json({
         success: true,
         data: {
@@ -145,7 +159,7 @@ const preparePayment = async (req, res, method) => {
       payment.providerOrderId = result.appTransId;
       payment.providerRequestId = result.requestId;
       payment.gatewayResponse = result.response;
-      await payment.save();
+      await persistPendingPayment();
       return res.json({
         success: true,
         data: { paymentUrl: result.paymentUrl, bookingId: booking._id },
@@ -189,19 +203,21 @@ const settlePayment = async ({
 
   try {
     await session.withTransaction(async () => {
+      newlyPaid = false;
       const currentPayment = await Payment.findById(payment._id).session(
         session,
       );
       const currentBooking = await Booking.findById(booking._id).session(
         session,
       );
+      const late = ((currentBooking?.status === "CANCELLED" && ["OWNER", "ADMIN", "CUSTOMER"].includes(currentBooking?.cancelledBy)) || currentBooking?.status === "NO_SHOW") && currentBooking?.paymentStatus === "UNPAID" && ["PENDING","FAILED"].includes(currentPayment?.status);
       if (
         !currentPayment ||
         !currentBooking ||
         currentPayment.status === "SUCCEEDED" ||
-        currentPayment.status !== "PENDING" ||
+        (!late && (currentPayment.status !== "PENDING" ||
         currentBooking.status !== "PENDING_PAYMENT" ||
-        currentBooking.paymentStatus !== "UNPAID"
+        currentBooking.paymentStatus !== "UNPAID"))
       )
         return;
 
@@ -215,19 +231,24 @@ const settlePayment = async ({
       currentPayment.paidAt = new Date();
 
       currentBooking.paymentStatus = "PAID";
-      currentBooking.status = "CONFIRMED";
+      if (late) {
+        currentBooking.latePaymentAt = new Date();
+        currentBooking.paymentReconciledAt = undefined;
+        currentBooking.paymentReconciliationNote = undefined;
+        currentPayment.providerMessage = "Tiền về sau khi đơn kết thúc do hủy hoặc khách không đến; cần đối soát thủ công.";
+      } else currentBooking.status = "CONFIRMED";
 
       await currentPayment.save({ session });
       await currentBooking.save({ session });
-      newlyPaid = true;
+      newlyPaid = !late;
 
       if (currentBooking.userId) {
         await createNotification(
           {
             userId: currentBooking.userId,
             type: "PAYMENT_SUCCESS",
-            title: "Thanh toán thành công",
-            message: `Đơn đặt phòng ${currentBooking.bookingCode} đã được cổng thanh toán xác nhận.`,
+            title: late ? "Thanh toán đến sau khi đơn kết thúc" : "Thanh toán thành công",
+            message: late ? `Đơn ${currentBooking.bookingCode} đã kết thúc nhưng nhận được tiền. Liên hệ khách sạn để đối soát; đơn không được mở lại.` : `Đơn đặt phòng ${currentBooking.bookingCode} đã được cổng thanh toán xác nhận.`,
             data: {
               bookingId: currentBooking._id,
               hotelId: currentBooking.hotelId,

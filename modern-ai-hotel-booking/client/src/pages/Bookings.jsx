@@ -1,3 +1,4 @@
+import { getImageUrl } from "../utils/imageUrl";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -24,7 +25,7 @@ const statusLabels = {
   CONFIRMED: "Đã xác nhận",
   CHECKED_IN: "Đã nhận phòng",
   COMPLETED: "Hoàn thành",
-  CANCELLED: "Đã hủy",
+  CANCELLED: "Đã hủy", NO_SHOW: "Khách không đến",
 };
 const money = (n) => new Intl.NumberFormat("vi-VN").format(n);
 const fmt = (d) => new Date(d).toLocaleDateString("vi-VN");
@@ -90,6 +91,7 @@ export default function Bookings() {
     },
     { key: "completed", label: "Hoàn thành", statuses: ["COMPLETED"] },
     { key: "cancelled", label: "Đã hủy", statuses: ["CANCELLED"] },
+    { key: "noshow", label: "Không đến", statuses: ["NO_SHOW"] },
   ];
   const norm = (value) =>
     String(value ?? "")
@@ -251,7 +253,7 @@ export default function Bookings() {
                   <div className="sy-trip-photo">
                     {b.hotelId?.images?.[0]?.url ? (
                       <img
-                        src={b.hotelId.images[0].url}
+                        src={getImageUrl(b.hotelId.images[0].url)}
                         alt={b.hotelId?.name || "Khách sạn"}
                         onError={(e) => {
                           e.currentTarget.style.display = "none";
@@ -339,7 +341,7 @@ export default function Bookings() {
                           <Check size={16} /> Đã đánh giá · Xem lại
                         </Link>
                       )}
-                    {b.status !== "CANCELLED" && b.status !== "COMPLETED" && (
+                    {b.canCancel === true && (
                       <button
                         type="button"
                         className="sy-trip-cancel"

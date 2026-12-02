@@ -18,7 +18,7 @@ export const LABELS = {
   // trạng thái khách sạn
   DRAFT: "Nháp", PENDING_APPROVAL: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", SUSPENDED: "Tạm ngưng",
   // trạng thái đặt phòng
-  PENDING: "Chờ xác nhận", CONFIRMED: "Đã xác nhận", CHECKED_IN: "Đã nhận phòng", COMPLETED: "Hoàn thành", CANCELLED: "Đã huỷ",
+  PENDING: "Chờ xác nhận", PENDING_PAYMENT: "Chờ thanh toán", CONFIRMED: "Đã xác nhận", CHECKED_IN: "Đã nhận phòng", COMPLETED: "Hoàn thành", CANCELLED: "Đã huỷ", NO_SHOW: "Khách không đến",
   // thanh toán
   UNPAID: "Chưa thanh toán", PAID: "Đã thanh toán", REFUNDED: "Đã hoàn tiền",
   // mã giảm giá
@@ -28,15 +28,15 @@ export const LABELS = {
 const BADGE_COLORS = {
   ACTIVE: "bg-emerald-50 text-emerald-700", APPROVED: "bg-emerald-50 text-emerald-700", PAID: "bg-emerald-50 text-emerald-700", COMPLETED: "bg-emerald-50 text-emerald-700", CONFIRMED: "bg-[#e8f5f3] text-[#06646a]",
   CHECKED_IN: "bg-[#e4eff0] text-[#10535a]", SCHEDULED: "bg-[#edf6f4] text-[#286d70]", ADMIN: "bg-violet-50 text-violet-700", HOTEL_OWNER: "bg-[#edf6f4] text-[#286d70]", CUSTOMER: "bg-slate-100 text-slate-700",
-  PENDING: "bg-amber-50 text-amber-700", PENDING_APPROVAL: "bg-amber-50 text-amber-700", UNPAID: "bg-amber-50 text-amber-700",
-  REJECTED: "bg-red-50 text-red-700", BLOCKED: "bg-red-50 text-red-700", CANCELLED: "bg-red-50 text-red-700",
+  PENDING: "bg-amber-50 text-amber-700", PENDING_PAYMENT: "bg-amber-50 text-amber-700", PENDING_APPROVAL: "bg-amber-50 text-amber-700", UNPAID: "bg-amber-50 text-amber-700",
+  REJECTED: "bg-red-50 text-red-700", BLOCKED: "bg-red-50 text-red-700", CANCELLED: "bg-red-50 text-red-700", NO_SHOW: "bg-amber-50 text-amber-800",
   SUSPENDED: "bg-orange-50 text-orange-700", REFUNDED: "bg-orange-50 text-orange-700",
   INACTIVE: "bg-slate-100 text-slate-600", EXPIRED: "bg-slate-100 text-slate-600", DRAFT: "bg-slate-100 text-slate-600",
 };
 
 // màu cho biểu đồ tròn "đặt phòng theo trạng thái"
 export const STATUS_COLORS = {
-  PENDING: "#f59e0b", CONFIRMED: "#087e83", CHECKED_IN: "#164b54", COMPLETED: "#10b981", CANCELLED: "#ef4444",
+  PENDING: "#f59e0b", PENDING_PAYMENT: "#d4aa68", CONFIRMED: "#087e83", CHECKED_IN: "#164b54", COMPLETED: "#10b981", CANCELLED: "#ef4444", NO_SHOW: "#c49a61",
 };
 
 // ---------- helper ----------

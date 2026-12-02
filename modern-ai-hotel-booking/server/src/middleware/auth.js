@@ -49,15 +49,9 @@ export const authenticate = async (req, res, next) => {
     }
 
     // Kiểm tra phiên bản token
-    if (payload.tokenVersion !== undefined) {
-      const currentVersion = user.tokenVersion ?? 0;
-
-      if (currentVersion !== payload.tokenVersion) {
-        return unauthorized(
-          res,
-          "Phiên đăng nhập đã bị vô hiệu hóa. Vui lòng đăng nhập lại.",
-        );
-      }
+    const currentVersion = user.tokenVersion ?? 0;
+    if (currentVersion !== (payload.tokenVersion ?? 0)) {
+      return unauthorized(res, "Phiên đăng nhập đã bị vô hiệu hóa. Vui lòng đăng nhập lại.");
     }
 
     // Không đưa dữ liệu nhạy cảm vào req.user

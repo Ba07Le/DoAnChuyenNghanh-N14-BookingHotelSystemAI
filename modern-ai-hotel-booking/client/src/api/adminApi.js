@@ -9,7 +9,7 @@ const del = async (url) => (await api.delete(`/admin${url}`)).data;
 
 export const adminApi = {
   overview: (p) => get("/dashboard/overview", p),
-  aiInsights: () => get("/dashboard/ai-insights"),
+  aiInsights: (p) => get("/dashboard/ai-insights", p),
   revenue: (p) => get("/analytics/revenue", p),
   bookingsByStatus: (p) => get("/analytics/bookings-by-status", p),
   topHotels: (p) => get("/analytics/top-hotels", p),
@@ -23,7 +23,7 @@ export const adminApi = {
   hotel: (id) => get(`/hotels/${id}`),
   approveHotel: (id) => patch(`/hotels/${id}/approve`),
   rejectHotel: ({ id, reason }) => patch(`/hotels/${id}/reject`, { reason }),
-  setHotelStatus: ({ id, status }) => patch(`/hotels/${id}/status`, { status }),
+  setHotelStatus: ({ id, status, reason }) => patch(`/hotels/${id}/status`, { status, reason }),
 
   bookings: (p) => get("/bookings", p),
   booking: (id) => get(`/bookings/${id}`),

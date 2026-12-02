@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 
 import express from "express";
@@ -17,11 +16,14 @@ import chatRoutes from "./routes/chat.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import hotelRoutes from "./routes/hotel.routes.js";
 import homepageRoutes from "./routes/homepage.routes.js";
-import destinationRoutes, { adminDestinationRouter } from "./routes/destination.routes.js";
+import destinationRoutes, {
+  adminDestinationRouter,
+} from "./routes/destination.routes.js";
 import catalogRoutes from "./routes/catalog.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
+import ownerRoutes from "./routes/owner.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 
 // Routes mới từ Hiếu
@@ -102,6 +104,7 @@ app.use("/api/payments", paymentRoutes);
 
 // API Admin
 app.use("/api/admin", adminRoutes);
+app.use("/api/owner", ownerRoutes);
 
 // API không tồn tại
 app.use((req, res) => {

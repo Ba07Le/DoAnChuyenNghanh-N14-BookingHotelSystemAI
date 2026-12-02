@@ -59,6 +59,8 @@ const destinationSchema = new mongoose.Schema(
     bestTime: { type: String, default: "" },
     gallery: [{ type: String }],
 
+    linkRevision: { type: Number, default: 0, select: false },
+
     hotelCount: {
       type: Number,
       default: 0,
