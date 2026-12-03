@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
-const inputClass = "mt-2 block w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400";
+const inputClass =
+  "mt-2 block w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400";
 
 function Field({ label, error, className = "", children }) {
   return (
@@ -28,13 +29,21 @@ function GuestForm({ contact, errors, isCustomer, onChange }) {
 
   return (
     <section className="sy-co-guest">
-      <h2 className="text-lg font-semibold text-slate-900">Thông tin người nhận phòng</h2>
+      <h2 className="text-lg font-semibold text-slate-900">
+        Thông tin người nhận phòng
+      </h2>
 
       <p className="mt-1 text-sm text-slate-500">
         {isCustomer ? (
           <>
-            Thông tin được điền từ hồ sơ cá nhân của bạn. Vui lòng chỉnh sửa nếu bạn đặt giúp người khác.{" "}
-            <Link to="/profile" target="_blank" rel="noreferrer" className="font-medium text-blue-600 hover:underline">
+            Thông tin được điền từ hồ sơ cá nhân của bạn. Vui lòng chỉnh sửa nếu
+            bạn đặt giúp người khác.{" "}
+            <Link
+              to="/profile"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-blue-600 hover:underline"
+            >
               Cập nhật hồ sơ
             </Link>
           </>
@@ -44,7 +53,11 @@ function GuestForm({ contact, errors, isCustomer, onChange }) {
       </p>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="Họ và tên" error={errors.fullName} className="sm:col-span-2">
+        <Field
+          label="Họ và tên"
+          error={errors.fullName}
+          className="sm:col-span-2"
+        >
           <input
             name="fullName"
             value={contact.fullName}
@@ -80,7 +93,10 @@ function GuestForm({ contact, errors, isCustomer, onChange }) {
           />
         </Field>
 
-        <Field label="Ghi chú cho khách sạn (không bắt buộc)" className="sm:col-span-2">
+        <Field
+          label="Ghi chú cho khách sạn (không bắt buộc)"
+          className="sm:col-span-2"
+        >
           <textarea
             name="note"
             value={contact.note}

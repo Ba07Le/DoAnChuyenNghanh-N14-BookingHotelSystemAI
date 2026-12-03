@@ -1,20 +1,17 @@
-
 export default function OwnerHotelForm({
   form,
   hotelTypes,
   destinations,
   saving,
   onChange,
-  onSubmit
+  onSubmit,
 }) {
   return (
     <form
       onSubmit={onSubmit}
       className="mt-6 grid gap-4 rounded-lg border bg-white p-5"
     >
-      <h3 className="text-lg font-semibold">
-        Thêm khách sạn mới
-      </h3>
+      <h3 className="text-lg font-semibold">Thêm khách sạn mới</h3>
 
       {/* Tên khách sạn */}
       <input
@@ -53,15 +50,10 @@ export default function OwnerHotelForm({
         required
         className="rounded-lg border p-3"
       >
-        <option value="">
-          Chọn loại khách sạn
-        </option>
+        <option value="">Chọn loại khách sạn</option>
 
         {hotelTypes.map((type) => (
-          <option
-            key={type._id}
-            value={type._id}
-          >
+          <option key={type._id} value={type._id}>
             {type.name}
           </option>
         ))}
@@ -75,15 +67,10 @@ export default function OwnerHotelForm({
         required
         className="rounded-lg border p-3"
       >
-        <option value="">
-          Chọn địa điểm
-        </option>
+        <option value="">Chọn địa điểm</option>
 
         {destinations.map((destination) => (
-          <option
-            key={destination._id}
-            value={destination._id}
-          >
+          <option key={destination._id} value={destination._id}>
             {destination.name}
           </option>
         ))}
@@ -92,7 +79,6 @@ export default function OwnerHotelForm({
       {/* Số sao khách sạn */}
       <label className="grid gap-2">
         Số sao
-
         <select
           name="starRating"
           value={form.starRating}
@@ -100,10 +86,7 @@ export default function OwnerHotelForm({
           className="rounded-lg border p-3"
         >
           {[1, 2, 3, 4, 5].map((star) => (
-            <option
-              key={star}
-              value={star}
-            >
+            <option key={star} value={star}>
               {star} sao
             </option>
           ))}

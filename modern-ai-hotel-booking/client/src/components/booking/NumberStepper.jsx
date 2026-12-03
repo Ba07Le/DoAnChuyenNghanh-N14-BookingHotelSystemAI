@@ -20,7 +20,10 @@ function NumberStepper({ label, hint, value, min, max, onChange }) {
           <Minus size={16} />
         </button>
 
-        <span className="text-lg font-semibold text-slate-900" aria-live="polite">
+        <span
+          className="text-lg font-semibold text-slate-900"
+          aria-live="polite"
+        >
           {value}
         </span>
 

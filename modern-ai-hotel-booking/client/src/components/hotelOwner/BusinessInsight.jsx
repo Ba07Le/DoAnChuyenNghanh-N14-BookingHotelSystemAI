@@ -178,7 +178,8 @@ export default function BusinessInsight({
     [reload, setReload] = useState(0);
   const mounted = useRef(true),
     generation = useRef(false),
-    firstReport = useRef(true), reportRef = useRef(null);
+    firstReport = useRef(true),
+    reportRef = useRef(null);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -248,7 +249,12 @@ export default function BusinessInsight({
         setView("current");
         setPage(1);
         setReload((n) => n + 1);
-        requestAnimationFrame(() => reportRef.current?.scrollIntoView({ block: "start", behavior: "auto" }));
+        requestAnimationFrame(() =>
+          reportRef.current?.scrollIntoView({
+            block: "start",
+            behavior: "auto",
+          }),
+        );
       }
     } catch (e) {
       if (mounted.current) setGenerateError(errText(e));
@@ -510,7 +516,15 @@ export default function BusinessInsight({
                 className={
                   "sy-bi-history " + (report?._id === r._id ? "chosen" : "")
                 }
-                onClick={() => { setSelected(r); requestAnimationFrame(() => reportRef.current?.scrollIntoView({ block: "start", behavior: "auto" })); }}
+                onClick={() => {
+                  setSelected(r);
+                  requestAnimationFrame(() =>
+                    reportRef.current?.scrollIntoView({
+                      block: "start",
+                      behavior: "auto",
+                    }),
+                  );
+                }}
               >
                 <div>
                   <strong>{r.period}</strong>

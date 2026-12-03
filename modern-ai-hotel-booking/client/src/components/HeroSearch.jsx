@@ -26,11 +26,18 @@ function HeroSearch({ destinations = [] }) {
   const [loading, setLoading] = useState(false);
   const guestRef = useRef(null);
   useEffect(() => {
-    const close = (e) => { if (!guestRef.current?.contains(e.target)) setOpenGuests(false); };
-    const escape = (e) => { if (e.key === "Escape") setOpenGuests(false); };
+    const close = (e) => {
+      if (!guestRef.current?.contains(e.target)) setOpenGuests(false);
+    };
+    const escape = (e) => {
+      if (e.key === "Escape") setOpenGuests(false);
+    };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
   }, []);
 
   const updateGuests = (field, value) => {
@@ -86,7 +93,9 @@ function HeroSearch({ destinations = [] }) {
       {/* Content */}
       <div className="sy-hero-inner relative mx-auto max-w-7xl px-6">
         <div className="sy-hero-copy max-w-2xl">
-          <p className="sy-eyebrow">KHÁM PHÁ VIỆT NAM · YOUR JOURNEY. YOUR STORY.</p>
+          <p className="sy-eyebrow">
+            KHÁM PHÁ VIỆT NAM · YOUR JOURNEY. YOUR STORY.
+          </p>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-slate-900 md:text-5xl">
             Đi xa hơn,
             <br />
@@ -94,7 +103,8 @@ function HeroSearch({ destinations = [] }) {
           </h1>
 
           <p className="mt-4 max-w-xl text-base leading-7 text-slate-600 md:text-lg">
-            Khám phá những nơi lưu trú đáng nhớ và tận hưởng hành trình theo cách của riêng bạn.
+            Khám phá những nơi lưu trú đáng nhớ và tận hưởng hành trình theo
+            cách của riêng bạn.
           </p>
         </div>
 
@@ -131,7 +141,9 @@ function HeroSearch({ destinations = [] }) {
                   className="mt-1 w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                 />
                 <datalist id="sy-home-destinations">
-                  {destinations.map((destination) => <option key={destination.city} value={destination.city} />)}
+                  {destinations.map((destination) => (
+                    <option key={destination.city} value={destination.city} />
+                  ))}
                 </datalist>
               </div>
             </div>

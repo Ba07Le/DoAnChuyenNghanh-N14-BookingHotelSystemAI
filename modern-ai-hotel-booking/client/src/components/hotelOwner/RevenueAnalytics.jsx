@@ -185,14 +185,12 @@ export default function RevenueAnalytics({
     [advanced, setAdvanced] = useState(false),
     [custom, setCustom] = useState(false);
   const showLedger = () =>
-    document
-      .getElementById("sy-rv-ledger")
-      ?.scrollIntoView({
-        block: "start",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-      });
+    document.getElementById("sy-rv-ledger")?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
   const update = (k, v) => {
     setFilters((f) => ({ ...f, [k]: v }));
     setPage(1);

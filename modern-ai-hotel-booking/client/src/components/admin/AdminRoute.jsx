@@ -1,13 +1,8 @@
-
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 export default function AdminRoute({ children }) {
-  const {
-    user,
-    isAuthenticated,
-    sessionChecking,
-  } = useAuth();
+  const { user, isAuthenticated, sessionChecking } = useAuth();
 
   // Đợi xác minh phiên đăng nhập khi F5
   if (sessionChecking) {

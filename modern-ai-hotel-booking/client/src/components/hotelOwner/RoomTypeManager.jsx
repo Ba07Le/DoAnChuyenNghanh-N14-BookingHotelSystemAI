@@ -49,7 +49,9 @@ export default function RoomTypeManager({
     const list = rooms.filter((r) => String(r.roomTypeId) === String(t._id));
     return {
       total: list.length,
-      ready: list.filter((r) => r.status === "AVAILABLE" && !r.occupiedBookingCode).length,
+      ready: list.filter(
+        (r) => r.status === "AVAILABLE" && !r.occupiedBookingCode,
+      ).length,
       occupied: list.filter((r) => Boolean(r.occupiedBookingCode)).length,
       maintenance: list.filter((r) => r.status === "MAINTENANCE").length,
       paused: list.filter((r) => r.pausedByType).length,
@@ -287,8 +289,8 @@ export default function RoomTypeManager({
                       </div>
                     </div>
                     <p className="sy-rt-note">
-                      Đang lưu trú {c.occupied} · Bảo trì {c.maintenance} · Ngừng theo loại {c.paused} ·
-                      Ngừng riêng {c.inactive}
+                      Đang lưu trú {c.occupied} · Bảo trì {c.maintenance} ·
+                      Ngừng theo loại {c.paused} · Ngừng riêng {c.inactive}
                     </p>
                     {actions(t)}
                     <div className="sy-rt-actions sy-rt-links">

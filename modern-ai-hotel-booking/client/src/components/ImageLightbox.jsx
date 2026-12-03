@@ -2,7 +2,13 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect } from "react";
 import { getImageUrl } from "../utils/imageUrl";
 
-export default function ImageLightbox({ images = [], initialIndex = 0, onClose, onIndexChange, currentIndex }) {
+export default function ImageLightbox({
+  images = [],
+  initialIndex = 0,
+  onClose,
+  onIndexChange,
+  currentIndex,
+}) {
   const activeIndex = currentIndex ?? initialIndex;
 
   useEffect(() => {
@@ -71,10 +77,16 @@ export default function ImageLightbox({ images = [], initialIndex = 0, onClose, 
                 key={i}
                 onClick={() => onIndexChange?.(i)}
                 className={`h-12 w-12 overflow-hidden rounded-lg border-2 transition ${
-                  i === activeIndex ? "border-white scale-105" : "border-transparent opacity-60 hover:opacity-100"
+                  i === activeIndex
+                    ? "border-white scale-105"
+                    : "border-transparent opacity-60 hover:opacity-100"
                 }`}
               >
-                <img src={getImageUrl(img)} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={getImageUrl(img)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               </button>
             ))}
           </div>

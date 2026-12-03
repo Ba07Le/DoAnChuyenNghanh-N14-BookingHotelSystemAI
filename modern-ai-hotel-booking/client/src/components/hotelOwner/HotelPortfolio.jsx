@@ -924,7 +924,10 @@ export default function HotelPortfolio({
               )}
               {active.status === "SUSPENDED" && (
                 <div role="alert" className="sy-hp-warning">
-                  Khách sạn đang tạm ngưng nhận đơn mới. Các đơn hiện có vẫn cần xử lý. {active.suspensionReason && `Lý do: ${active.suspensionReason}`}
+                  Khách sạn đang tạm ngưng nhận đơn mới. Các đơn hiện có vẫn cần
+                  xử lý.{" "}
+                  {active.suspensionReason &&
+                    `Lý do: ${active.suspensionReason}`}
                 </div>
               )}
               {active.status === "PENDING_APPROVAL" && (

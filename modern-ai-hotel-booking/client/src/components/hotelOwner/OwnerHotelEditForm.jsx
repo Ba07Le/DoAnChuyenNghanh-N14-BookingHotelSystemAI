@@ -1,11 +1,10 @@
-
 import { useState } from "react";
 
 export default function OwnerHotelEditForm({
   hotel,
   saving,
   onSave,
-  onCancel
+  onCancel,
 }) {
   // Khởi tạo dữ liệu từ khách sạn đang chọn
   const [form, setForm] = useState(() => ({
@@ -13,7 +12,7 @@ export default function OwnerHotelEditForm({
     description: hotel.description || "",
     starRating: hotel.starRating || 3,
     phone: hotel.contact?.phone || "",
-    email: hotel.contact?.email || ""
+    email: hotel.contact?.email || "",
   }));
 
   // Cập nhật dữ liệu khi người dùng nhập
@@ -22,7 +21,7 @@ export default function OwnerHotelEditForm({
 
     setForm((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -41,8 +40,8 @@ export default function OwnerHotelEditForm({
       contact: {
         ...(hotel.contact || {}),
         phone: form.phone.trim(),
-        email: form.email.trim()
-      }
+        email: form.email.trim(),
+      },
     });
   };
 
@@ -51,9 +50,7 @@ export default function OwnerHotelEditForm({
       onSubmit={handleSubmit}
       className="mt-6 grid gap-4 rounded-xl border bg-white p-5"
     >
-      <h3 className="text-xl font-bold">
-        Chỉnh sửa khách sạn
-      </h3>
+      <h3 className="text-xl font-bold">Chỉnh sửa khách sạn</h3>
 
       {/* Tên khách sạn */}
       <label className="grid gap-2">

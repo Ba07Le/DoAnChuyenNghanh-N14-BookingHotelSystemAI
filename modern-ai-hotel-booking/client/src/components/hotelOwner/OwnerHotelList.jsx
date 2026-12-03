@@ -1,18 +1,10 @@
-
 import OwnerHotelCard from "./OwnerHotelCard";
 
-export default function OwnerHotelList({
-  hotels,
-  loading,
-  onEdit,
-  onDelete
-}) {
+export default function OwnerHotelList({ hotels, loading, onEdit, onDelete }) {
   // Hiển thị trạng thái đang tải dữ liệu
   if (loading) {
     return (
-      <p className="mt-6 text-slate-500">
-        Đang tải danh sách khách sạn...
-      </p>
+      <p className="mt-6 text-slate-500">Đang tải danh sách khách sạn...</p>
     );
   }
 
@@ -20,9 +12,7 @@ export default function OwnerHotelList({
   if (!hotels || hotels.length === 0) {
     return (
       <div className="mt-6 rounded-lg border p-6 text-center">
-        <p className="text-slate-500">
-          Bạn chưa có khách sạn nào.
-        </p>
+        <p className="text-slate-500">Bạn chưa có khách sạn nào.</p>
       </div>
     );
   }
